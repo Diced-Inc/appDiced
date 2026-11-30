@@ -7,7 +7,6 @@ import {
   DollarSign,
   Landmark,
   LayoutDashboard,
-  Megaphone,
   Menu,
   Settings,
   Smartphone,
@@ -18,7 +17,6 @@ const navItems = [
   { href: "/", label: "Visão Geral", icon: LayoutDashboard },
   { href: "/apps", label: "Aplicativos", icon: Smartphone },
   { href: "/revenue", label: "Receita", icon: DollarSign },
-  { href: "/acquisition", label: "Campanhas", icon: Megaphone },
   { href: "/banco", label: "Banco", icon: Landmark },
   { href: "/settings", label: "Configurações", icon: Settings },
 ];

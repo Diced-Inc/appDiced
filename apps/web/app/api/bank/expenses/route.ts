@@ -22,9 +22,10 @@ export async function GET(req: NextRequest) {
     const [expenses, rate, integrations, bank] = await Promise.all([
       db.from("bank_expenses").select("id,occurred_on,description,category,amount,currency,voided_at").eq("user_id", userId).gte("occurred_on", range.from).lte("occurred_on", range.to).order("occurred_on", { ascending: false }),
       db.from("bank_month_rates").select("usd_brl,updated_at").eq("user_id", userId).eq("month", range.from).maybeSingle(),
-      db.from("marketing_integrations").select("id,meta_campaign_id,meta_ad_account_id,meta_campaign_name,last_sync,error_message").eq("user_id", userId), getBankData(userId),
+      db.from("marketing_integrations").select("id,meta_campaign_id,meta_ad_account_id,meta_campaign_name").eq("user_id", userId), getBankData(userId),
     ]);
     if (expenses.error || rate.error || integrations.error) throw new Error("Não foi possível carregar as despesas e a cotação. Verifique a configuração do banco.");
+    // Campanhas foram removidas (30/11/2026): sem sync novo, só o gasto Meta histórico já salvo entra no saldo.
     const metrics = await fetchAll<{ integration_id: string; date: string; currency: string; spend: number; synced_at: string }>(db, "marketing_daily_metrics", "integration_id,date,currency,spend,synced_at", q => q.eq("user_id", userId).gte("date", range.from).lte("date", range.to).order("date", { ascending: true }));
     const owners = new Map((integrations.data || []).map(i => [i.id, i]));
     const unique = new Map<string, typeof metrics[number]>();
@@ -35,8 +36,7 @@ export async function GET(req: NextRequest) {
     const expenseRows = (expenses.data || []).map(e => ({ ...e, amount: Number(e.amount) })) as Expense[];
     const exchange = await bankExchangeRate(range.from.slice(0, 7), toBrazilDateStr(), rate.data ? Number(rate.data.usd_brl) : null);
     const { usdBrl } = exchange;
-    const mediaIncomplete = (integrations.data || []).some(i => i.error_message || !i.last_sync);
-    return json({ month: range.from, grossUsd, media, expenses: expenseRows, ...exchange, rateUpdatedAt: rate.data?.updated_at || null, ...monthlyBalance(grossUsd, media, expenseRows, usdBrl), mediaIncomplete, monitoredCampaigns: integrations.data?.length || 0 });
+    return json({ month: range.from, grossUsd, media, expenses: expenseRows, ...exchange, rateUpdatedAt: rate.data?.updated_at || null, ...monthlyBalance(grossUsd, media, expenseRows, usdBrl) });
   } catch (error) { return json({ error: error instanceof Error ? error.message : "Despesas indisponíveis." }, 502); }
 }
 
