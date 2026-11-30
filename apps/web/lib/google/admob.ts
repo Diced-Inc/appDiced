@@ -117,9 +117,6 @@ export async function getAdMobAccessToken(userId: string): Promise<string | null
   }
 }
 
-/** O mesmo consentimento Google autoriza AdMob e GA4. */
-export const getGoogleReportingAccessToken = getAdMobAccessToken;
-
 /** "2026-08-15" → formato de data da AdMob API */
 function toAdMobDate(dateStr: string) {
   const [year, month, day] = dateStr.split("-").map(Number);

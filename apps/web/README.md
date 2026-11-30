@@ -2,7 +2,21 @@
 
 Dashboard interno da Diced (`app.diced.com.br`): receita AdMob, status dos apps na Play Store, pipeline de lançamento e extrato de pagamentos.
 
-Também inclui o painel de aquisição paga: gasto da Meta versus receita atribuída no Firebase/GA4, com lucro, ROAS e CPI por campanha.
+Também mostra quanto da receita veio de cada gestor (página **Gestores**).
+
+O painel de campanhas da Meta foi removido em 30/11/2026. Ver `docs/banco.md` para o que sobrou dele no Banco.
+
+## Gestores (receita por origem)
+
+Os gestores divulgam os apps com link da Play com `referrer=utm_source%3D<gestor>...`. O Firebase/GA4 grava isso como `firstUserSource` do usuário. A página `/gestores`:
+
+- lê no GA4, por mês × stream × `firstUserSource`, a receita de anúncio (`totalAdRevenue`) e os novos usuários; o total por mês × stream vem de um relatório separado, sem a dimensão de origem;
+- usa o GA4 **só como proporção**: em cada mês e app, `receita AdMob × (GA4 do gestor ÷ GA4 total)`. A moeda da propriedade e a subcontagem do GA4 não entram no valor;
+- separa 4 baldes que somam exatamente o total do AdMob: cada gestor, **por fora** (outras origens medidas) e **sem atribuição** (app sem stream visível pela conta Google conectada, mês sem dado no GA4 ou falha de leitura).
+
+Gestores = lista fixa `MANAGERS` em `lib/managers.ts` (`utm_source` em minúsculas). A seção "Origens dentro de por fora" mostra as tags que chegaram e não são de gestor; uma tag escrita errado aparece ali. Com pouco volume o GA4 omite linhas (`subjectToThresholding`); essa parte cai em "por fora".
+
+Só aparecem apps cuja stream Android está numa propriedade GA4 visível pela conta do OAuth do AdMob (`analytics.readonly`). App sem Firebase fica inteiro em "sem atribuição".
 
 ## Stack
 
@@ -14,14 +28,14 @@ Next.js (App Router) · Clerk · Supabase · Recharts · Tailwind · Vercel
 - `country_revenue` e `ad_unit_revenue` seguem o mesmo modelo (série diária por usuário).
 - `monthly_earnings` materializa o extrato mensal (aberto → fechado → pago) a partir do razão; a página Banco modela o ciclo real do AdMob (mês N pago ~dia 21 de N+1, threshold $100).
 - Os campos `apps.revenue/impressions/ecpm` são legados — o código não lê nem escreve neles.
-- `marketing_integrations` vincula app, campanha Meta, fluxo Android do GA4 e UTMs. `marketing_daily_metrics` guarda o cruzamento diário em uma moeda única (a moeda da conta Meta).
+- `marketing_integrations` / `marketing_daily_metrics` são legado das campanhas: nada escreve mais nelas; o Banco só lê o gasto Meta histórico.
 
 ## Coleta
 
 | Gatilho | Frequência | O que faz |
 |---|---|---|
-| cron-job.org → `GET /api/cron/sync` (`mode=hourly`) | de hora em hora | snapshot + AdMob 7d + Meta/GA4 14d |
-| Vercel cron → `GET /api/cron/sync?mode=daily` | 1x/dia 04h BRT | AdMob e Meta/GA4 90d + Play Store + fechamento mensal + notificações |
+| cron-job.org → `GET /api/cron/sync` (`mode=hourly`) | de hora em hora | snapshot + AdMob 7d |
+| Vercel cron → `GET /api/cron/sync?mode=daily` | 1x/dia 04h BRT | AdMob 90d + Play Store + fechamento mensal + notificações |
 | Load do dashboard | 1x por sessão | sync leve 7d (fallback) |
 
 Ambos exigem header `Authorization: Bearer $CRON_SECRET`.
@@ -38,7 +52,6 @@ Toda a lógica vive em `lib/sync/` (as rotas são cascas finas):
 - `play.ts` — scrape da Play (rating, downloads, removido/restaurado)
 - `monthly.ts` — fechamento mensal
 - `snapshot.ts` — snapshot horário ("Ontem nesse horário")
-- `acquisition.ts` — gasto da Meta + receita/instalações atribuídas pelo GA4
 - `../notifications/rules.ts` — regras de push (queda anômala, app removido, threshold, sync parado) com dedup em `notifications_sent`
 
 ## Desenvolvimento
@@ -50,20 +63,6 @@ pnpm check-types  # tsc
 pnpm build        # build de produção
 ```
 
-Migrations novas ficam em `supabase/migrations/`. Para aquisição, aplique `20260903152304_acquisition_profitability.sql` no Supabase antes do deploy.
+Migrations novas ficam em `supabase/migrations/`.
 
 Env: ver `.env.example`. `CRON_SECRET` protege os endpoints de cron.
-
-## Configuração da aquisição
-
-1. No Google Cloud do OAuth atual, habilite **Google Analytics Data API** e **Google Analytics Admin API**.
-2. No app da Meta, adicione como URI de redirecionamento OAuth: `https://app.diced.com.br/api/auth/meta/callback` (e a URL local equivalente no desenvolvimento).
-3. Configure `META_APP_ID`, `META_APP_SECRET` e mantenha `META_GRAPH_API_VERSION=v26.0`.
-4. Depois do deploy, abra Configurações, reconecte o Google para conceder `analytics.readonly`, conecte a Meta e vincule campanha + fluxo GA4 + UTMs.
-
-O relatório usa `firstUserSource`, `firstUserMedium` e `firstUserCampaignName`. Portanto, a UTM da configuração deve ser exatamente a mesma enviada no Play Install Referrer do anúncio.
-
-## Persistência do investimento (08/09/2026)
-
-Campanhas abre no mês corrente. Toda sincronização de aquisição cobre no mínimo o início do mês e a janela solicitada (14 dias normalmente, 90 no cron diário). Os registros anteriores permanecem em marketing_daily_metrics; o filtro de exibição não limita retenção. O gasto Meta é salvo antes de consultar GA4 e usa upsert por integração/data. Banco lê esses registros do mês e deduplica campanha/conta/data/moeda; não criar despesas manuais espelhando os mesmos gastos. O escopo são as campanhas vinculadas. Testes cobrem o mês completo, virada de ano e persistência diante de falha GA4/Meta.
-

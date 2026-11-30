@@ -18,8 +18,6 @@ interface Report {
   expensesBrl: number | null;
   netBrl: number | null;
   unknown: boolean;
-  mediaIncomplete: boolean;
-  monitoredCampaigns: number;
 }
 
 const fmt = (amount: number | null, currency = "BRL") =>
@@ -246,7 +244,7 @@ export function BankExpenses() {
       ? Math.min(100, Math.max(0, (data.expensesBrl / grossBrl) * 100))
       : null;
   const marginPct =
-    grossBrl !== null && grossBrl > 0 && data?.netBrl !== null && data?.netBrl !== undefined && !data.mediaIncomplete
+    grossBrl !== null && grossBrl > 0 && data?.netBrl !== null && data?.netBrl !== undefined
       ? (data.netBrl / grossBrl) * 100
       : null;
   const negative = data?.netBrl !== null && data?.netBrl !== undefined && data.netBrl < 0;
@@ -317,10 +315,10 @@ export function BankExpenses() {
               hint={totalsLabel(data.totals) ? `por moeda: ${totalsLabel(data.totals)}` : "nenhum gasto registrado"}
             />
             <StatTile
-              tone={data.mediaIncomplete ? "zinc" : negative ? "rose" : "violet"}
+              tone={negative ? "rose" : "violet"}
               icon={icons.balance}
               label="Saldo após gastos registrados"
-              value={data.mediaIncomplete ? "—" : fmt(data.netBrl)}
+              value={fmt(data.netBrl)}
               hint={
                 marginPct !== null
                   ? `margem de ${marginPct.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}% sobre a receita`
@@ -329,7 +327,7 @@ export function BankExpenses() {
             />
           </div>
 
-          {spendPct !== null && !data.mediaIncomplete && (
+          {spendPct !== null && (
             <div>
               <div className="flex h-2 w-full overflow-hidden rounded-full bg-white/5">
                 <div
@@ -351,12 +349,8 @@ export function BankExpenses() {
             </div>
           )}
 
-          {(data.mediaIncomplete || data.unknown) && (
-            <Alert>
-              {data.mediaIncomplete
-                ? "Há campanhas sem sincronização válida; o resultado está incompleto."
-                : "Há moeda sem conversão configurada; o saldo está indisponível."}
-            </Alert>
+          {data.unknown && (
+            <Alert>Há moeda sem conversão configurada; o saldo está indisponível.</Alert>
           )}
 
           <div className="rounded-xl border border-violet-500/15 bg-violet-500/[0.04] p-3.5">
@@ -460,16 +454,16 @@ export function BankExpenses() {
             </details>
           </div>
 
+          {data.media.length > 0 && (
           <div>
             <SectionTitle
               tone="rose"
               icon={icons.media}
-              title="Mídia importada automaticamente"
-              hint={`Somente as ${data.monitoredCampaigns} campanhas vinculadas no painel. Não lance esses mesmos gastos como despesas manuais.`}
+              title="Mídia (histórico das campanhas)"
+              hint="Gasto Meta importado antes da remoção das campanhas. Não lance esses mesmos gastos como despesas manuais."
               total={totalsLabel(mediaTotals)}
             />
-            {data.media.length ? (
-              <ul className="space-y-1.5">
+            <ul className="space-y-1.5">
                 {data.media.map((row, index) => {
                   const max = mediaMax[row.currency] || 0;
                   const width = max > 0 ? Math.max(3, (Math.abs(row.spend) / max) * 100) : 0;
@@ -494,12 +488,8 @@ export function BankExpenses() {
                   );
                 })}
               </ul>
-            ) : (
-              <p className="rounded-lg border border-dashed border-white/10 px-3 py-4 text-center text-sm text-zinc-500">
-                Nenhum gasto de mídia importado neste mês.
-              </p>
-            )}
           </div>
+          )}
 
           <details className="group overflow-hidden rounded-xl border border-white/10 bg-white/[0.02] transition-colors hover:border-violet-500/25">
             <summary className="flex cursor-pointer list-none items-center gap-2.5 px-3.5 py-3 text-sm font-medium text-zinc-200">
