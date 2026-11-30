@@ -1,6 +1,6 @@
 # Analytics dos apps Android da Diced
 
-Conferência de 30/11/2026 na conta indicada por Marcelo. Os vínculos foram consultados em AdMob → Configurações → Serviços vinculados. As versões abaixo são declarações do código consultado no GitHub. A correspondência com a release instalada pela Play ainda precisa ser verificada. Campos vazios indicam verificações pendentes.
+Conferência de 30/11/2026 na conta indicada por Marcelo. Os vínculos foram consultados em AdMob → Configurações → Serviços vinculados. As versões abaixo são declarações do código consultado no GitHub. A correspondência com a release instalada pela Play ainda precisa ser verificada. Nos 14 apps vinculados, marcelodiced@gmail.com conseguiu abrir os detalhes da stream no GA4, e cada pacote Android coincidiu com o solicitado. Campos vazios indicam verificações pendentes.
 
 | App | Package | Firebase project ID | GA4 property ID | Stream ID | AdMob ligado ao Firebase | SDK no código (versão do app) | Install Referrer no Gradle | Acesso da conta do appDiced | Status | Pendências / observações |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -21,22 +21,22 @@ Conferência de 30/11/2026 na conta indicada por Marcelo. Os vínculos foram con
 | Hey Guia | `com.heyguia.app` |  |  |  | Não | Sem @react-native-firebase/analytics no package.json (2.0.0) |  |  | bloqueado | Localizar projeto existente ou aguardar cota para criar. Validar build e atribuição. |
 | Câmera Fantasma | `com.diced.ghostcam` |  |  |  | Não | Sem @react-native-firebase/analytics no package.json (1.0.1) |  |  | bloqueado | Localizar projeto existente ou aguardar cota para criar. Validar build e atribuição. |
 | Amplo | `com.diced.amplo` |  |  |  | Não | Sem @react-native-firebase/analytics no package.json (1.0.0) |  |  | bloqueado | Localizar projeto existente ou aguardar cota para criar. Validar build e atribuição. |
-| Retrato da Alma Gêmea | `com.diced.soulmate` |  |  |  | Não |  |  |  | bloqueado | Localizar projeto existente ou aguardar cota para criar. Validar build e atribuição. |
+| Retrato da Alma Gêmea | `com.diced.soulmate` |  |  |  | Não | Sem @react-native-firebase/analytics no package.json (1.0.0) |  |  | bloqueado | Localizar projeto existente ou aguardar cota para criar. Validar build e atribuição. |
 | Kroma: Teclado Colorido | `com.diced.colorkeyboard` |  |  |  | Não | Sem @react-native-firebase/analytics no package.json (1.0.1) |  |  | bloqueado | Localizar projeto existente ou aguardar cota para criar. Validar build e atribuição. |
-| Radar WiFi | `com.waveboost.app` |  |  |  | Não |  |  |  | bloqueado | Localizar projeto existente ou aguardar cota para criar. Validar build e atribuição. |
-| PastLives | `com.pastlives.app` |  |  |  | Não |  |  |  | bloqueado | Outro login exibe um projeto de nome semelhante (Moodlr PastLives). Conferir o pacote antes de vinculá-lo. |
+| Radar WiFi | `com.waveboost.app` |  |  |  | Não | Sem @react-native-firebase/analytics no package.json (1.1.1) |  |  | bloqueado | Localizar projeto existente ou aguardar cota para criar. Validar build e atribuição. |
+| PastLives | `com.pastlives.app` |  |  |  | Não | Sem @react-native-firebase/analytics no package.json (3.0.1) |  |  | bloqueado | O projeto Moodlr PastLives de outro login usa com.pastlives.moodlr. O app da Diced exige com.pastlives.app; localizar o projeto correto ou aguardar cota. |
 | PersonaIQ | `com.personaiq.app` |  |  |  | Não |  |  |  | bloqueado | Confirmar repositório pelo applicationId. |
-| FishCast | `com.fishcast.app` |  |  |  | Não |  |  |  | bloqueado | Localizar projeto existente ou aguardar cota para criar. Validar build e atribuição. |
-| Drivio | `com.easytransit.app` |  |  |  | Não |  |  |  | bloqueado | Localizar projeto existente ou aguardar cota para criar. Validar build e atribuição. |
+| FishCast | `com.fishcast.app` |  |  |  | Não | Sem @react-native-firebase/analytics no package.json (1.1.0) |  |  | bloqueado | Localizar projeto existente ou aguardar cota para criar. Validar build e atribuição. |
+| Drivio | `com.easytransit.app` |  |  |  | Não | Sem @react-native-firebase/analytics no package.json (0.2) |  |  | bloqueado | Localizar projeto existente ou aguardar cota para criar. Validar build e atribuição. |
 | GlycoApp | `com.glycoapp.app` |  |  |  | Não | Sem @react-native-firebase/analytics no package.json (1.0.0) |  |  | bloqueado | Localizar projeto existente ou aguardar cota para criar. Validar build e atribuição. |
 | Cofre | `com.diced.vault` |  |  |  | Não | Sem @react-native-firebase/analytics no package.json (1.0.0) |  |  | bloqueado | Localizar projeto existente ou aguardar cota para criar. Validar build e atribuição. |
 | Onde Assistir | `com.diced.sportsguide` | sportsguide-diced | 566217032 | 16443787929 | Sim | Sem @react-native-firebase/analytics no package.json (1.0.3) |  | Leitura observada na conta informada | bloqueado | Analytics ativado no projeto existente e AdMob vinculado. Incluir Analytics no build. |
 | Maybe Cut | `com.maybecut.app` |  |  |  | Não | Sem @react-native-firebase/analytics no package.json (1.0.0) |  |  | bloqueado | Localizar projeto existente ou aguardar cota para criar. Validar build e atribuição. |
-| WorldCup Hub | `com.diced.cuphub` | worldcuphub | 527323906 | 16443966620 | Sim |  |  | Leitura observada na conta informada | bloqueado | App Android registrado no projeto existente e vinculado ao AdMob. Conferir versão publicada. |
-| Novelize | `com.dramaverse.app` |  |  |  | Não |  |  |  | bloqueado | Localizar projeto existente ou aguardar cota para criar. Validar build e atribuição. |
-| Mobbly | `com.mobbly.app` |  |  |  | Não |  |  |  | bloqueado | Localizar projeto existente ou aguardar cota para criar. Validar build e atribuição. |
+| WorldCup Hub | `com.diced.cuphub` | worldcuphub | 527323906 | 16443966620 | Sim | Sem @react-native-firebase/analytics no package.json (1.0.0) |  | Leitura observada na conta informada | bloqueado | App Android registrado no projeto existente e vinculado ao AdMob. Conferir versão publicada. |
+| Novelize | `com.dramaverse.app` |  |  |  | Não | Sem @react-native-firebase/analytics no package.json (1.0.0) |  |  | bloqueado | Localizar projeto existente ou aguardar cota para criar. Validar build e atribuição. |
+| Mobbly | `com.mobbly.app` |  |  |  | Não | Sem @react-native-firebase/analytics no package.json (1.1.0) |  |  | bloqueado | Localizar projeto existente ou aguardar cota para criar. Validar build e atribuição. |
 | LyricFlow | `com.dicedapps.lyricflow` |  |  |  |  |  |  |  | sem AdMob | Ausente nos 33 cadastros da conta AdMob consultada. Cópia local do app não verificada. |
-| Accordion | `com.accordion.diced.com` |  |  |  | Não |  |  |  | bloqueado | Consta no AdMob. Conferir código e projeto Firebase. |
+| Accordion | `com.accordion.diced.com` |  |  |  | Não |  |  |  | bloqueado | Consta no AdMob. O app.json consultado não declara android.package. Confirmar a associação ao código antes de editar. |
 
 ## Pendências com Marcelo
 
