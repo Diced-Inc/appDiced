@@ -30,6 +30,8 @@ export interface AppSplit {
   unattributed: number;
   status: Ga4AppData["status"];
   thresholded: boolean;
+  /** Stream existe mas o GA4 não tem receita de anúncio no período (AdMob provavelmente não ligado ao Firebase). */
+  noGa4Revenue: boolean;
 }
 
 export interface SplitResult {
@@ -63,6 +65,7 @@ export function splitRevenue(
     const app: AppSplit = {
       appId, total: 0, managers: zero(), installs: zero(), other: 0, unattributed: 0,
       status: data.status, thresholded: !!data.thresholded,
+      noGa4Revenue: data.status === "ok" && ![...data.months.values()].some((g) => g.total > 0),
     };
 
     for (const [month, revenue] of months) {

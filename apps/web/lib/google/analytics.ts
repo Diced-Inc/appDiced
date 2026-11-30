@@ -34,8 +34,8 @@ async function google<T>(url: string, token: string, body?: unknown): Promise<T>
   return json;
 }
 
-/** Todas as streams Android que a conta Google conectada enxerga. */
-export async function listGA4AndroidStreams(token: string): Promise<GA4AndroidStream[]> {
+/** Todas as streams Android que a conta Google conectada enxerga (propriedade que falhar é contada, não derruba o resto). */
+export async function listGA4AndroidStreams(token: string): Promise<{ streams: GA4AndroidStream[]; failedProperties: number }> {
   const propertyIds: string[] = [];
   let pageToken: string | undefined;
   do {
@@ -49,7 +49,7 @@ export async function listGA4AndroidStreams(token: string): Promise<GA4AndroidSt
     pageToken = body.nextPageToken;
   } while (pageToken);
 
-  const perProperty = await Promise.all(
+  const perProperty = await Promise.allSettled(
     propertyIds.map(async (propertyId) => {
       const body = await google<{ dataStreams?: { name?: string; androidAppStreamData?: { packageName?: string } }[] }>(
         `${ADMIN_API}/properties/${propertyId}/dataStreams?pageSize=200`, token
@@ -61,7 +61,10 @@ export async function listGA4AndroidStreams(token: string): Promise<GA4AndroidSt
       );
     })
   );
-  return perProperty.flat();
+  return {
+    streams: perProperty.flatMap((r) => (r.status === "fulfilled" ? r.value : [])),
+    failedProperties: perProperty.filter((r) => r.status === "rejected").length,
+  };
 }
 
 const num = (v: string | undefined) => (Number.isFinite(Number(v)) ? Number(v) : 0);

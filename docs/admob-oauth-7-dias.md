@@ -26,9 +26,10 @@ Essa mensagem fica gravada em `api_connections.error_message` e aparece no card 
 
 ### 1. Confirmar o diagnóstico
 
-- Ver o texto de erro no card "Google AdMob + Analytics" em `/settings` (ou em `api_connections.error_message` com `provider = 'admob'`).
-- Se for `invalid_grant` / `Token has been expired or revoked`, siga em frente.
-- Se for outro erro, **pare e reporte o texto exato**, porque a causa é outra.
+O que decide é o **Publishing status** do app OAuth (passos 2 e 3), não a mensagem de erro: logo depois de uma reconexão a conexão aparece "Conectado" e não há erro para ler, e o Google às vezes devolve só `invalid_grant` / `Bad Request`.
+
+- Se o status estiver **Testing**, siga com os passos abaixo.
+- Se já estiver **In production**, **pare e reporte**: a causa é outra (por exemplo, senha da conta Google trocada ou acesso revogado). Junte o texto de erro do card "Google AdMob + Analytics" em `/settings`, se houver.
 
 ### 2. Achar o projeto certo no Google Cloud
 

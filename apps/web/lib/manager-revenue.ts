@@ -8,6 +8,8 @@ export interface ManagerRevenue extends SplitResult {
   appMeta: Map<string, AppMeta>;
   /** Erro geral do Google (desconectado, escopo faltando...). Com erro, tudo cai em sem atribuição. */
   googleError: string | null;
+  /** Propriedades do GA4 que não responderam à listagem de streams (apps delas caem em sem atribuição). */
+  failedProperties: number;
 }
 
 export async function getManagerRevenue(userId: string, range: DateRange): Promise<ManagerRevenue> {
@@ -25,6 +27,7 @@ export async function getManagerRevenue(userId: string, range: DateRange): Promi
 
   const ga4 = new Map<string, Ga4AppData>();
   let googleError: string | null = null;
+  let failedProperties = 0;
 
   // Token uma vez só: chamadas paralelas ao refresh disputariam a mesma linha
   const token = await getAdMobAccessToken(userId);
@@ -32,7 +35,9 @@ export async function getManagerRevenue(userId: string, range: DateRange): Promi
     googleError = "Conexão com o Google caiu. Reconecte em Configurações.";
   } else {
     try {
-      const streams = await listGA4AndroidStreams(token);
+      const listed = await listGA4AndroidStreams(token);
+      const streams = listed.streams;
+      failedProperties = listed.failedProperties;
       const byPackage = new Map(apps.map((a) => [a.packageName, a.id]));
       const wanted = streams.filter((s) => byPackage.has(s.packageName));
       const propertyIds = [...new Set(wanted.map((s) => s.propertyId))];
@@ -70,5 +75,5 @@ export async function getManagerRevenue(userId: string, range: DateRange): Promi
   }
 
   const split = splitRevenue(admob, googleError ? new Map([...admob.keys()].map((id) => [id, { status: "failed" as const, months: new Map() }])) : ga4);
-  return { ...split, appMeta: new Map(apps.map((a) => [a.id, a])), googleError };
+  return { ...split, appMeta: new Map(apps.map((a) => [a.id, a])), googleError, failedProperties };
 }

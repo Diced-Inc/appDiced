@@ -43,6 +43,12 @@ export default async function ManagersPage({ searchParams }: { searchParams: Pro
           </div>
         )}
 
+        {data.failedProperties > 0 && (
+          <p className="text-xs text-amber-300">
+            {data.failedProperties} propriedade(s) do Google Analytics não responderam; os apps delas estão em &quot;sem atribuição&quot;.
+          </p>
+        )}
+
         <div className="grid grid-cols-2 items-stretch gap-2 sm:gap-3 md:gap-4 lg:grid-cols-4">
           {MANAGERS.map((m) => (
             <KpiCard
@@ -97,7 +103,8 @@ export default async function ManagersPage({ searchParams }: { searchParams: Pro
                             <p className="truncate font-medium text-white">{meta?.name ?? a.appId}</p>
                             {a.status === "no_stream" && <Badge variant="default">sem Analytics</Badge>}
                             {a.status === "failed" && <Badge variant="error">falha no GA4</Badge>}
-                            {a.status === "ok" && a.thresholded && <Badge variant="warning">limite de privacidade</Badge>}
+                            {a.status === "ok" && a.noGa4Revenue && <Badge variant="warning">AdMob não ligado ao Firebase</Badge>}
+                            {a.status === "ok" && !a.noGa4Revenue && a.thresholded && <Badge variant="warning">limite de privacidade</Badge>}
                           </div>
                         </div>
                       </td>
