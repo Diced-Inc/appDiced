@@ -8,6 +8,7 @@ import {
   Landmark,
   LayoutDashboard,
   Menu,
+  UsersRound,
   Settings,
   Smartphone,
   X,
@@ -17,6 +18,7 @@ const navItems = [
   { href: "/", label: "Visão Geral", icon: LayoutDashboard },
   { href: "/apps", label: "Aplicativos", icon: Smartphone },
   { href: "/revenue", label: "Receita", icon: DollarSign },
+  { href: "/gestores", label: "Gestores", icon: UsersRound },
   { href: "/banco", label: "Banco", icon: Landmark },
   { href: "/settings", label: "Configurações", icon: Settings },
 ];

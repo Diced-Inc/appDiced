@@ -1,10 +1,10 @@
-# Tarefa: conexão Google AdMob cai a cada 7 dias
+# Tarefa: conexão Google AdMob/Analytics cai a cada 7 dias
 
 ## Contexto
 
-O painel `https://app.diced.com.br` (repo `appDiced`, Next.js em `apps/web`, deploy na Vercel) se conecta ao Google por OAuth 2.0 para ler a receita do AdMob (escopos `admob.report` e `admob.readonly`). Os tokens ficam na tabela `api_connections` do Supabase (`provider = 'admob'`).
+O painel `https://app.diced.com.br` (repo `appDiced`, Next.js em `apps/web`, deploy na Vercel) se conecta ao Google por OAuth 2.0 para ler a receita do AdMob (escopos `admob.report` e `admob.readonly`) e a origem das instalações no Google Analytics (escopo `analytics.readonly`, usado na página Gestores). Os dois usam o mesmo consentimento e o mesmo refresh token. Os tokens ficam na tabela `api_connections` do Supabase (`provider = 'admob'`).
 
-**Sintoma:** a cada ~7 dias a conexão passa para `status = "error"` e o usuário precisa clicar de novo em "Conectar" na página `/settings` (card "Google AdMob").
+**Sintoma:** a cada ~7 dias a conexão passa para `status = "error"` e o usuário precisa clicar de novo em "Conectar" na página `/settings` (card "Google AdMob + Analytics").
 
 ## Diagnóstico
 
@@ -26,7 +26,7 @@ Essa mensagem fica gravada em `api_connections.error_message` e aparece no card 
 
 ### 1. Confirmar o diagnóstico
 
-- Ver o texto de erro no card "Google AdMob" em `/settings` (ou em `api_connections.error_message` com `provider = 'admob'`).
+- Ver o texto de erro no card "Google AdMob + Analytics" em `/settings` (ou em `api_connections.error_message` com `provider = 'admob'`).
 - Se for `invalid_grant` / `Token has been expired or revoked`, siga em frente.
 - Se for outro erro, **pare e reporte o texto exato**, porque a causa é outra.
 
@@ -48,7 +48,7 @@ Essa mensagem fica gravada em `api_connections.error_message` e aparece no card 
 O refresh token atual foi emitido no modo Testing e continua valendo só 7 dias. Por isso é preciso:
 
 - Entrar em `https://app.diced.com.br/settings` logado.
-- No card "Google AdMob", clicar em conectar e autorizar com a conta Google dona do AdMob. Se aparecer o aviso de app não verificado, aceitar.
+- No card "Google AdMob + Analytics", clicar em conectar e autorizar com a conta Google dona do AdMob. Se aparecer o aviso de app não verificado, aceitar.
 - O badge deve voltar para "conectado".
 
 ## Como verificar

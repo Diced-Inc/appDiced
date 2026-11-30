@@ -98,9 +98,9 @@ export default async function SettingsPage() {
         <Card>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div>
-              <h2 className="text-base font-semibold font-heading md:text-lg">Google AdMob</h2>
+              <h2 className="text-base font-semibold font-heading md:text-lg">Google AdMob + Analytics</h2>
               <p className="mt-1 text-xs text-zinc-400 md:text-sm">
-                OAuth 2.0 para receita do AdMob.
+                OAuth 2.0 para receita do AdMob e origem das instalações (Google Analytics) na página Gestores.
               </p>
               {admobConnection?.error_message && (
                 <p className="mt-1 text-xs text-red-400">

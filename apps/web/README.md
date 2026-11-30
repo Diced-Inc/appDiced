@@ -2,7 +2,21 @@
 
 Dashboard interno da Diced (`app.diced.com.br`): receita AdMob, status dos apps na Play Store, pipeline de lançamento e extrato de pagamentos.
 
-O painel de campanhas (Meta + GA4) foi removido em 30/11/2026. Ver `docs/banco.md` para o que sobrou dele no Banco.
+Também mostra quanto da receita veio de cada gestor (página **Gestores**).
+
+O painel de campanhas da Meta foi removido em 30/11/2026. Ver `docs/banco.md` para o que sobrou dele no Banco.
+
+## Gestores (receita por origem)
+
+Os gestores divulgam os apps com link da Play com `referrer=utm_source%3D<gestor>...`. O Firebase/GA4 grava isso como `firstUserSource` do usuário. A página `/gestores`:
+
+- lê no GA4, por mês × stream × `firstUserSource`, a receita de anúncio (`totalAdRevenue`) e os novos usuários; o total por mês × stream vem de um relatório separado, sem a dimensão de origem;
+- usa o GA4 **só como proporção**: em cada mês e app, `receita AdMob × (GA4 do gestor ÷ GA4 total)`. A moeda da propriedade e a subcontagem do GA4 não entram no valor;
+- separa 4 baldes que somam exatamente o total do AdMob: cada gestor, **por fora** (outras origens medidas) e **sem atribuição** (app sem stream visível pela conta Google conectada, mês sem dado no GA4 ou falha de leitura).
+
+Gestores = lista fixa `MANAGERS` em `lib/managers.ts` (`utm_source` em minúsculas). A seção "Origens dentro de por fora" mostra as tags que chegaram e não são de gestor; uma tag escrita errado aparece ali. Com pouco volume o GA4 omite linhas (`subjectToThresholding`); essa parte cai em "por fora".
+
+Só aparecem apps cuja stream Android está numa propriedade GA4 visível pela conta do OAuth do AdMob (`analytics.readonly`). App sem Firebase fica inteiro em "sem atribuição".
 
 ## Stack
 
