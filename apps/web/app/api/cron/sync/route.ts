@@ -4,6 +4,8 @@ import { syncPlayStore } from "@/lib/sync/play";
 import { saveRevenueSnapshot } from "@/lib/sync/snapshot";
 import { runNotificationRules } from "@/lib/notifications/rules";
 import { syncCompanyRevenue } from "@/lib/sync/company";
+import { autoMarkPayouts } from "@/lib/sync/payout";
+import { toBrazilDateStr } from "@/lib/date";
 
 export const maxDuration = 300;
 
@@ -48,6 +50,15 @@ export async function GET(req: NextRequest) {
       }
     } catch (e) {
       results[`user_${userId}`] = `error: ${e instanceof Error ? e.message : String(e)}`;
+    }
+  }
+
+  // Trek: baixa automática do pagamento do AdMob (dia 22+, saldo ≥ US$ 100). Diced é marcada à mão no Banco.
+  if (mode === "daily") {
+    try {
+      results.payouts = await autoMarkPayouts(toBrazilDateStr());
+    } catch (e) {
+      results.payouts = `error: ${e instanceof Error ? e.message : String(e)}`;
     }
   }
 

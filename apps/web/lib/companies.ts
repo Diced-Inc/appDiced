@@ -99,3 +99,29 @@ export function summarizeProfit(days: CompanyDay[], today: string, yesterday: st
     result[k].mineUsd = result.byCompany.reduce((s, r) => s + r[k].mineUsd, 0);
   return result;
 }
+
+export const PAYOUT_THRESHOLD_USD = 100;
+
+export interface ReceivableInfo {
+  /** Meses fechados ainda não pagos (YYYY-MM). */
+  months: string[];
+  grossUsd: number;
+  mineUsd: number;
+  /** true = passou do mínimo do AdMob e sai no próximo dia ~21; false = continua acumulando. */
+  payable: boolean;
+}
+
+/**
+ * Saldo a receber de uma conta AdMob: os meses fechados e não pagos se acumulam
+ * até passar de US$ 100; aí tudo sai junto por volta do dia 21.
+ */
+export function receivableFrom(months: { month: string; gross: number; status: string }[], share: number): ReceivableInfo {
+  const closed = months.filter((m) => m.status === "closed").sort((a, b) => a.month.localeCompare(b.month));
+  const grossUsd = closed.reduce((s, m) => s + Number(m.gross), 0);
+  return {
+    months: closed.map((m) => m.month.slice(0, 7)),
+    grossUsd,
+    mineUsd: grossUsd * share,
+    payable: grossUsd >= PAYOUT_THRESHOLD_USD,
+  };
+}

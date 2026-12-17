@@ -1,7 +1,7 @@
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { getLedger } from "@/lib/data";
 import { toBrazilDateStr } from "@/lib/date";
-import { COMPANIES, EXTRA_COMPANIES, ledgerOwner, previousMonth, summarizeProfit, type AdMobConnectionRow, type CompanyDay, type CompanyKey, type ProfitSummary } from "@/lib/companies";
+import { COMPANIES, EXTRA_COMPANIES, ledgerOwner, previousMonth, receivableFrom, type ReceivableInfo, summarizeProfit, type AdMobConnectionRow, type CompanyDay, type CompanyKey, type ProfitSummary } from "@/lib/companies";
 
 const valid = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v > 0 && v < 1000 ? v : null);
 
@@ -31,11 +31,24 @@ export interface CompanyStatus {
   lastSync: string | null;
 }
 
+export interface CompanyReceivable extends ReceivableInfo {
+  key: CompanyKey;
+  name: string;
+  share: number;
+}
+
 export interface Profit extends ProfitSummary {
   today_date: string;
   yesterday_date: string;
   usdBrl: number | null;
   companies: CompanyStatus[];
+  /**
+   * O que cai no próximo dia ~21. Diced: o mês passado inteiro (paga todo mês).
+   * Trek: meses fechados e não pagos, só se passarem de US$ 100 (senão acumulam).
+   */
+  receivable: CompanyReceivable[];
+  /** Soma da sua parte só das empresas que pagam neste ciclo. */
+  payableMineUsd: number;
 }
 
 function shift(date: string, days: number) {
@@ -98,5 +111,23 @@ export async function getProfit(userId: string): Promise<Profit> {
     };
   });
 
-  return { ...summarizeProfit(days, today, yesterday), today_date: today, yesterday_date: yesterday, usdBrl, companies };
+  const summary = summarizeProfit(days, today, yesterday);
+
+  // A receber: Diced = mês passado (paga todo mês); outras com login próprio = regra do mínimo do AdMob
+  const receivable: CompanyReceivable[] = [];
+  for (const c of COMPANIES) {
+    const row = summary.byCompany.find((b) => b.key === c.key)!;
+    const owner = owners.get(c.key);
+    let info: ReceivableInfo;
+    if (c.key !== "diced" && owner) {
+      const { data } = await supabase.from("monthly_earnings").select("month,gross,status").eq("user_id", owner);
+      info = receivableFrom((data as { month: string; gross: number; status: string }[] | null) ?? [], c.share);
+    } else {
+      info = { months: [previousMonth(today)], grossUsd: row.lastMonth.grossUsd, mineUsd: row.lastMonth.mineUsd, payable: row.lastMonth.grossUsd > 0 };
+    }
+    receivable.push({ key: c.key, name: c.name, share: c.share, ...info });
+  }
+  const payableMineUsd = receivable.filter((r) => r.payable).reduce((s, r) => s + r.mineUsd, 0);
+
+  return { ...summary, today_date: today, yesterday_date: yesterday, usdBrl, companies, receivable, payableMineUsd };
 }

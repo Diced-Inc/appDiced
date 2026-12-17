@@ -79,3 +79,32 @@ describe("mês passado (a receber)", () => {
     expect(r.month.mineUsd).toBe(5);
   });
 });
+
+describe("receivableFrom (mínimo de US$ 100 do AdMob)", () => {
+  it("junta meses fechados abaixo do mínimo e só libera quando passa de 100 (caso real da Trek)", async () => {
+    const { receivableFrom } = await import("@/lib/companies");
+    const trek = [
+      { month: "2026-09-01", gross: 30.2, status: "paid" },
+      { month: "2026-10-01", gross: 39.41, status: "closed" },
+      { month: "2026-11-01", gross: 86.93, status: "closed" },
+      { month: "2026-12-01", gross: 134.45, status: "open" },
+    ];
+    const r = receivableFrom(trek, 0.4);
+    expect(r.months).toEqual(["2026-10", "2026-11"]);
+    expect(r.grossUsd).toBeCloseTo(126.34);
+    expect(r.mineUsd).toBeCloseTo(50.536);
+    expect(r.payable).toBe(true);
+  });
+
+  it("abaixo de 100 continua acumulando", async () => {
+    const { receivableFrom } = await import("@/lib/companies");
+    const r = receivableFrom([{ month: "2026-10-01", gross: 38.99, status: "closed" }], 0.4);
+    expect(r.payable).toBe(false);
+    expect(r.months).toEqual(["2026-10"]);
+  });
+
+  it("nada fechado = nada a receber", async () => {
+    const { receivableFrom } = await import("@/lib/companies");
+    expect(receivableFrom([{ month: "2026-12-01", gross: 50, status: "open" }], 1)).toEqual({ months: [], grossUsd: 0, mineUsd: 0, payable: false });
+  });
+});

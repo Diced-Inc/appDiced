@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Card } from "@diced/ui/card";
 import type { Profit } from "@/lib/profit";
-import { COMPANIES, previousMonth } from "@/lib/companies";
+import { COMPANIES, PAYOUT_THRESHOLD_USD } from "@/lib/companies";
 
 const usd = (v: number) => `$${v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const brl = (v: number) => `R$ ${v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -12,26 +12,33 @@ const STATUS: Record<string, string> = {
   pending_migration: "aguardando migração do banco",
 };
 
-function monthLabel(yyyymm: string) {
-  const s = new Date(`${yyyymm}-15T12:00:00`).toLocaleDateString("pt-BR", { month: "long" });
+function monthShort(yyyymm: string) {
+  const s = new Date(`${yyyymm}-15T12:00:00`).toLocaleDateString("pt-BR", { month: "short" }).replace(".", "");
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
-/** O AdMob paga o mês anterior por volta do dia 21. */
-function paymentHint(today: string) {
-  const day = Number(today.slice(8, 10));
-  return day <= 21 ? "pagamento ~dia 21" : "pagamento previsto já passou (~dia 21)";
+/** Próximo dia 21 (data em que o AdMob paga). */
+function nextPayday(today: string) {
+  const d = new Date(`${today}T12:00:00`);
+  const target = d.getDate() <= 21 ? new Date(d.getFullYear(), d.getMonth(), 21, 12) : new Date(d.getFullYear(), d.getMonth() + 1, 21, 12);
+  return target.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
 }
 
 /** "Meu lucro": a parte do Marcelo em cada empresa (Diced 100%, Trek 40%, TN 50%), em R$. */
 export function MyProfit({ profit }: { profit: Profit }) {
   const money = (v: number) => (profit.usdBrl ? brl(v * profit.usdBrl) : usd(v));
-  const last = monthLabel(previousMonth(profit.today_date));
+  const payday = nextPayday(profit.today_date);
+  const waiting = profit.receivable.filter((r) => !r.payable && r.grossUsd > 0);
   const windows = [
     { label: "Hoje (parcial)", value: profit.today.mineUsd, hint: null },
     { label: "Ontem", value: profit.yesterday.mineUsd, hint: null },
     { label: "Este mês", value: profit.month.mineUsd, hint: "acumulando" },
-    { label: `${last} · a receber`, value: profit.lastMonth.mineUsd, hint: paymentHint(profit.today_date), highlight: true },
+    {
+      label: `A receber ~${payday}`,
+      value: profit.payableMineUsd,
+      hint: waiting.length ? `+ ${waiting.map((w) => `${w.name} ${money(w.mineUsd)}`).join(", ")} acumulando` : "meses fechados",
+      highlight: true,
+    },
   ];
 
   return (
@@ -60,6 +67,7 @@ export function MyProfit({ profit }: { profit: Profit }) {
         {profit.byCompany.map((c) => {
           const status = profit.companies.find((s) => s.key === c.key);
           const problem = status && status.status !== "connected" ? STATUS[status.status] ?? status.status : null;
+          const r = profit.receivable.find((x) => x.key === c.key);
           return (
             <li key={c.key} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg bg-white/[0.03] px-3 py-2 text-sm">
               <span className="text-zinc-200">
@@ -69,18 +77,27 @@ export function MyProfit({ profit }: { profit: Profit }) {
                 )}
               </span>
               <span className="text-xs tabular-nums text-zinc-400">
-                <span className="text-zinc-500">{last}</span> <span className="text-sm text-white">{money(c.lastMonth.mineUsd)}</span>
+                {r && r.grossUsd > 0 ? (
+                  <>
+                    <span className="text-zinc-500">{r.months.map(monthShort).join(" + ")}</span>{" "}
+                    <span className="text-sm text-white">{money(r.mineUsd)}</span>{" "}
+                    <span className={r.payable ? "text-emerald-400" : "text-amber-300"}>
+                      {r.payable ? `cai ~${payday}` : `acumulando (bruto ${usd(r.grossUsd)} < ${usd(PAYOUT_THRESHOLD_USD)})`}
+                    </span>
+                  </>
+                ) : (
+                  <span className="text-zinc-500">nada fechado a receber</span>
+                )}
                 <span className="mx-2 text-zinc-600">·</span>
                 <span className="text-zinc-500">este mês</span> <span className="text-sm text-white">{money(c.month.mineUsd)}</span>
-                <span className="ml-2 text-zinc-500">(bruto {usd(c.lastMonth.grossUsd)} / {usd(c.month.grossUsd)})</span>
               </span>
             </li>
           );
         })}
       </ul>
       <p className="mt-3 text-xs text-zinc-500">
-        Ganho estimado do AdMob de cada empresa × sua participação ({COMPANIES.map((c) => `${c.name} ${Math.round(c.share * 100)}%`).join(", ")}).
-        O valor pago pode variar um pouco do estimado.
+        Ganho estimado do AdMob × sua participação ({COMPANIES.map((c) => `${c.name} ${Math.round(c.share * 100)}%`).join(", ")}).
+        Trek: o AdMob só paga quando o saldo passa de {usd(PAYOUT_THRESHOLD_USD)}; abaixo disso os meses se juntam. Baixa automática no dia 22.
       </p>
     </Card>
   );
