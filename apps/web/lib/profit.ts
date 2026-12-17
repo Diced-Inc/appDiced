@@ -3,14 +3,24 @@ import { getLedger } from "@/lib/data";
 import { toBrazilDateStr } from "@/lib/date";
 import { COMPANIES, EXTRA_COMPANIES, summarizeProfit, type CompanyDay, type CompanyKey, type ProfitSummary } from "@/lib/companies";
 
+const valid = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v > 0 && v < 1000 ? v : null);
+
+/** Dólar em reais: AwesomeAPI (intradia) e, se falhar — ela recusa IP de datacenter às vezes —, Frankfurter (BCE, diária). */
 export async function getUsdBrl(): Promise<number | null> {
-  try {
-    const res = await fetch("https://economia.awesomeapi.com.br/json/last/USD-BRL", { next: { revalidate: 3600 }, signal: AbortSignal.timeout(8000) });
-    const data = await res.json();
-    return parseFloat(data?.USDBRL?.bid) || null;
-  } catch {
-    return null;
+  const sources = [
+    ["https://economia.awesomeapi.com.br/json/last/USD-BRL", (d: { USDBRL?: { bid?: string } }) => parseFloat(d?.USDBRL?.bid ?? "")],
+    ["https://api.frankfurter.dev/v1/latest?base=USD&symbols=BRL", (d: { rates?: { BRL?: number } }) => d?.rates?.BRL],
+  ] as const;
+  for (const [url, pick] of sources) {
+    try {
+      const res = await fetch(url, { next: { revalidate: 3600 }, signal: AbortSignal.timeout(8000) });
+      const rate = valid(res.ok ? pick(await res.json()) : null);
+      if (rate) return rate;
+    } catch {
+      // tenta a próxima fonte
+    }
   }
+  return null;
 }
 
 export interface CompanyStatus {
