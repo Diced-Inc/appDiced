@@ -1,14 +1,14 @@
 /**
- * Empresas em que o Marcelo tem participação. Cada uma tem a própria conta
- * Google/AdMob; a Diced é a conexão principal do painel (provider "admob",
- * receita por app no livro-razão). Trek e TN guardam só o total diário da
- * conta em `company_daily_revenue`.
+ * Empresas em que o Marcelo tem participação, cada uma com a própria conta AdMob
+ * (`publisher`). A receita de uma empresa vem do livro-razão do login cuja conexão
+ * AdMob principal é a conta dela (ex.: um login conectou a Diced, outro a Trek);
+ * sem esse login, do total diário em `company_daily_revenue` (botão "Outras empresas").
  */
 // ponytail: % fixas no código; se mudarem com frequência, vira coluna no banco.
 export const COMPANIES = [
-  { key: "diced", name: "Diced", share: 1, provider: "admob" },
-  { key: "trek", name: "Trek", share: 0.4, provider: "admob_trek" },
-  { key: "tn", name: "TN", share: 0.5, provider: "admob_tn" },
+  { key: "diced", name: "Diced", share: 1, provider: "admob", publisher: "pub-9056618302050353" },
+  { key: "trek", name: "Trek", share: 0.4, provider: "admob_trek", publisher: "pub-2958802573030458" },
+  { key: "tn", name: "TN", share: 0.5, provider: "admob_tn", publisher: null },
 ] as const;
 
 export type CompanyKey = (typeof COMPANIES)[number]["key"];
@@ -20,6 +20,22 @@ export const EXTRA_COMPANIES = COMPANIES.filter((c) => c.key !== "diced");
 export function sameAdMobAccount(a: string | null | undefined, b: string | null | undefined): boolean {
   const norm = (s: string | null | undefined) => (s ?? "").replace(/^accounts\//, "").trim();
   return !!norm(a) && norm(a) === norm(b);
+}
+
+export interface AdMobConnectionRow {
+  user_id: string;
+  status: string;
+  account_id: string | null;
+  updated_at: string | null;
+}
+
+/** Login cujo AdMob principal é a conta `publisher` (conectado primeiro, depois o mais recente). */
+export function ledgerOwner(conns: AdMobConnectionRow[], publisher: string | null): string | null {
+  if (!publisher) return null;
+  const matches = conns
+    .filter((c) => sameAdMobAccount(c.account_id, publisher))
+    .sort((a, b) => Number(b.status === "connected") - Number(a.status === "connected") || (b.updated_at ?? "").localeCompare(a.updated_at ?? ""));
+  return matches[0]?.user_id ?? null;
 }
 
 export function companyByKey(key: unknown): Company | undefined {

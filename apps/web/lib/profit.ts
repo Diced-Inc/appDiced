@@ -1,7 +1,7 @@
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { getLedger } from "@/lib/data";
 import { toBrazilDateStr } from "@/lib/date";
-import { COMPANIES, EXTRA_COMPANIES, summarizeProfit, type CompanyDay, type CompanyKey, type ProfitSummary } from "@/lib/companies";
+import { COMPANIES, EXTRA_COMPANIES, ledgerOwner, summarizeProfit, type AdMobConnectionRow, type CompanyDay, type CompanyKey, type ProfitSummary } from "@/lib/companies";
 
 const valid = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v > 0 && v < 1000 ? v : null);
 
@@ -44,29 +44,49 @@ function shift(date: string, days: number) {
   return d.toISOString().slice(0, 10);
 }
 
-/** Lucro do Marcelo = Σ receita AdMob de cada empresa × participação dele. */
+/**
+ * Lucro do Marcelo = Σ receita AdMob de cada empresa × participação dele.
+ * Independe de qual login abriu o painel: cada empresa é achada pela conta AdMob.
+ */
 export async function getProfit(userId: string): Promise<Profit> {
   const supabase = getSupabaseAdmin();
   const today = toBrazilDateStr();
   const yesterday = shift(today, -1);
   const from = `${today.slice(0, 7)}-01` < yesterday ? `${today.slice(0, 7)}-01` : yesterday;
 
-  const [ledger, extra, conns, usdBrl] = await Promise.all([
-    getLedger(userId, { from, to: today }),
+  const [admobConns, extra, conns, usdBrl] = await Promise.all([
+    supabase.from("api_connections").select("user_id,status,config,updated_at").eq("provider", "admob").not("user_id", "is", null).not("refresh_token", "is", null),
     supabase.from("company_daily_revenue").select("company,date,revenue_usd").eq("user_id", userId).gte("date", from).lte("date", today),
     supabase.from("api_connections").select("provider,status,error_message,last_sync,refresh_token").eq("user_id", userId)
       .in("provider", COMPANIES.map((c) => c.provider)),
     getUsdBrl(),
   ]);
 
-  const days: CompanyDay[] = ledger.map((r) => ({ company: "diced", date: r.date, revenueUsd: r.revenue }));
-  for (const r of (extra.data as { company: CompanyKey; date: string; revenue_usd: number }[] | null) ?? [])
-    days.push({ company: r.company, date: r.date, revenueUsd: Number(r.revenue_usd) });
+  const admobRows: AdMobConnectionRow[] = ((admobConns.data as { user_id: string; status: string; config: { account_id?: string } | null; updated_at: string | null }[] | null) ?? [])
+    .map((c) => ({ user_id: c.user_id, status: c.status, account_id: c.config?.account_id ?? null, updated_at: c.updated_at }));
+  const extraRows = (extra.data as { company: CompanyKey; date: string; revenue_usd: number }[] | null) ?? [];
+
+  const days: CompanyDay[] = [];
+  const owners = new Map<CompanyKey, string>();
+  for (const c of COMPANIES) {
+    // Diced sem login identificado pela conta: cai no login atual (comportamento antigo)
+    const owner = ledgerOwner(admobRows, c.publisher) ?? (c.key === "diced" ? userId : null);
+    if (owner) {
+      owners.set(c.key, owner);
+      for (const r of await getLedger(owner, { from, to: today })) days.push({ company: c.key, date: r.date, revenueUsd: r.revenue });
+    } else {
+      for (const r of extraRows) if (r.company === c.key) days.push({ company: c.key, date: r.date, revenueUsd: Number(r.revenue_usd) });
+    }
+  }
 
   // Tabela nova ainda não criada no Supabase → empresas extras aparecem como pendentes, Diced segue normal
   const migrationPending = !!extra.error;
   const rows = (conns.data as { provider: string; status: string; error_message: string | null; last_sync: string | null; refresh_token: string | null }[] | null) ?? [];
   const companies: CompanyStatus[] = COMPANIES.map((c) => {
+    if (owners.has(c.key)) {
+      const own = admobRows.find((r) => r.user_id === owners.get(c.key));
+      return { key: c.key, status: own?.status ?? "connected", error: null, lastSync: own?.updated_at ?? null };
+    }
     const row = rows.find((r) => r.provider === c.provider);
     const pending = migrationPending && EXTRA_COMPANIES.some((e) => e.key === c.key);
     return {

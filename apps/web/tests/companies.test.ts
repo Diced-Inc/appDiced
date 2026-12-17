@@ -48,3 +48,18 @@ describe("sameAdMobAccount", () => {
     expect(sameAdMobAccount("", "accounts/")).toBe(false);
   });
 });
+
+describe("ledgerOwner", () => {
+  it("acha o login pela conta AdMob, preferindo o conectado e depois o mais recente", async () => {
+    const { ledgerOwner } = await import("@/lib/companies");
+    const conns = [
+      { user_id: "velho", status: "error", account_id: "accounts/pub-9056618302050353", updated_at: "2026-12-17T03:00:00Z" },
+      { user_id: "diced", status: "connected", account_id: "accounts/pub-9056618302050353", updated_at: "2026-12-16T00:00:00Z" },
+      { user_id: "trek", status: "connected", account_id: "accounts/pub-2958802573030458", updated_at: "2026-12-17T03:05:00Z" },
+    ];
+    expect(ledgerOwner(conns, "pub-9056618302050353")).toBe("diced");
+    expect(ledgerOwner(conns, "pub-2958802573030458")).toBe("trek");
+    expect(ledgerOwner(conns, null)).toBeNull();
+    expect(ledgerOwner(conns, "pub-1")).toBeNull();
+  });
+});
