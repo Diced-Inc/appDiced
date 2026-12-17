@@ -63,6 +63,6 @@ pnpm check-types  # tsc
 pnpm build        # build de produção
 ```
 
-Migrations novas ficam em `supabase/migrations/`.
+Banco: Supabase `srkkfuhkavketkrmadda` (desde 16/12/2026). Schema = `supabase/migrations/20261217000000_baseline.sql`; migrations novas ficam em `supabase/migrations/` depois dela. `supabase/historico/` é só histórico do banco antigo.
 
 Env: ver `.env.example`. `CRON_SECRET` protege os endpoints de cron.
