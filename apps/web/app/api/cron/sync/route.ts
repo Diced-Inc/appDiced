@@ -5,6 +5,7 @@ import { saveRevenueSnapshot } from "@/lib/sync/snapshot";
 import { runNotificationRules } from "@/lib/notifications/rules";
 import { syncCompanyRevenue } from "@/lib/sync/company";
 import { autoMarkPayouts } from "@/lib/sync/payout";
+import { runProfitNotifications } from "@/lib/notifications/profit";
 import { toBrazilDateStr } from "@/lib/date";
 
 export const maxDuration = 300;
@@ -51,6 +52,13 @@ export async function GET(req: NextRequest) {
     } catch (e) {
       results[`user_${userId}`] = `error: ${e instanceof Error ? e.message : String(e)}`;
     }
+  }
+
+  // Celular: lucro de ontem (~9h), dia do pagamento (21) e Trek passando de US$ 100. Uma vez cada.
+  try {
+    results.profit_push = await runProfitNotifications();
+  } catch (e) {
+    results.profit_push = `error: ${e instanceof Error ? e.message : String(e)}`;
   }
 
   // Trek: baixa automática do pagamento do AdMob (dia 22+, saldo ≥ US$ 100). Diced é marcada à mão no Banco.

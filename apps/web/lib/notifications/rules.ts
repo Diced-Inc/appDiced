@@ -135,17 +135,7 @@ export async function runNotificationRules(
         sent.push("threshold");
     }
 
-    const dayOfMonth = Number(today.substring(8, 10));
-    if (dayOfMonth === 20 && receivable >= ADMOB_THRESHOLD) {
-      if (
-        await notify(userId, "payment_due", monthOf(today), {
-          title: "Pagamento AdMob chegando",
-          body: `Previsto pra ~dia 21: $${round2(receivable).toFixed(2)}`,
-          url: "/banco",
-        })
-      )
-        sent.push("payment_due");
-    }
+    // Aviso do dia de pagamento: agora é o "AdMob paga hoje" de lib/notifications/profit.ts (todas as empresas).
   } catch (e) {
     console.error("[Notify] threshold rules failed:", e);
   }
