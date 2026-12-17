@@ -25,6 +25,8 @@ import {
   type DateRange,
 } from "@/lib/period";
 import { ecpm } from "@/lib/sync/parse";
+import { getProfit } from "@/lib/profit";
+import { MyProfit } from "@/components/my-profit";
 
 export const dynamic = "force-dynamic";
 
@@ -50,16 +52,6 @@ function nextPaymentDate(today: string): string {
   return target.toLocaleDateString("pt-BR", { day: "2-digit", month: "short" });
 }
 
-async function getUsdBrl(): Promise<number | null> {
-  try {
-    const res = await fetch("https://economia.awesomeapi.com.br/json/last/USD-BRL", { next: { revalidate: 3600 } });
-    const data = await res.json();
-    return parseFloat(data?.USDBRL?.bid) || null;
-  } catch {
-    return null;
-  }
-}
-
 export default async function OverviewPage({
   searchParams,
 }: {
@@ -77,7 +69,7 @@ export default async function OverviewPage({
   heroSince.setDate(heroSince.getDate() - 7);
   const heroRange: DateRange = { from: heroSince.toISOString().split("T")[0]!, to: todayStr };
 
-  const [monthSummary, bank, heroDaily, periodDaily, apps, yesterdaySameHour, usdBrl] =
+  const [monthSummary, bank, heroDaily, periodDaily, apps, yesterdaySameHour, profit] =
     await Promise.all([
       getSummary(userId, resolvePeriod("month"), comparisonRange("month")),
       getBankData(userId),
@@ -85,8 +77,9 @@ export default async function OverviewPage({
       getDailyRevenue(userId, range),
       getApps(userId, range),
       getYesterdaySameHourRevenue(userId),
-      getUsdBrl(),
+      getProfit(userId),
     ]);
+  const usdBrl = profit.usdBrl;
 
   // Snapshot da hora corrente (fire and forget — o cron horário é o titular)
   saveRevenueSnapshot(userId);
@@ -173,6 +166,8 @@ export default async function OverviewPage({
             icon={KpiIcons.average}
           />
         </div>
+
+        <MyProfit profit={profit} />
 
         <PeriodSelector />
 

@@ -6,7 +6,8 @@ const ADMOB_API_BASE = "https://admob.googleapis.com/v1";
 const SCOPE =
   "https://www.googleapis.com/auth/admob.report https://www.googleapis.com/auth/admob.readonly https://www.googleapis.com/auth/analytics.readonly";
 
-export function getAdMobAuthUrl(): string | null {
+/** `company`: empresa da conta Google que vai autorizar (vai no `state`; sem = Diced). */
+export function getAdMobAuthUrl(company?: string): string | null {
   const clientId = process.env.ADMOB_CLIENT_ID?.trim();
   const appUrl = process.env.NEXT_PUBLIC_APP_URL?.trim();
 
@@ -20,6 +21,7 @@ export function getAdMobAuthUrl(): string | null {
     access_type: "offline",
     prompt: "consent",
   });
+  if (company) params.set("state", company);
 
   return `${AUTH_URL}?${params}`;
 }
@@ -69,12 +71,13 @@ interface TokenRow {
   token_expiry: string | null;
 }
 
-export async function getAdMobAccessToken(userId: string): Promise<string | null> {
+/** `provider`: "admob" (Diced) ou o provider de outra empresa ("admob_trek", "admob_tn"). */
+export async function getAdMobAccessToken(userId: string, provider = "admob"): Promise<string | null> {
   const supabase = getSupabaseAdmin();
   const { data: raw } = await supabase
     .from("api_connections")
     .select("access_token, refresh_token, token_expiry")
-    .eq("provider", "admob")
+    .eq("provider", provider)
     .eq("user_id", userId)
     .single();
 
@@ -99,7 +102,7 @@ export async function getAdMobAccessToken(userId: string): Promise<string | null
         status: "connected",
         updated_at: new Date().toISOString(),
       })
-      .eq("provider", "admob")
+      .eq("provider", provider)
       .eq("user_id", userId);
 
     return tokens.access_token;
@@ -111,7 +114,7 @@ export async function getAdMobAccessToken(userId: string): Promise<string | null
         error_message: error instanceof Error ? error.message : String(error),
         updated_at: new Date().toISOString(),
       })
-      .eq("provider", "admob")
+      .eq("provider", provider)
       .eq("user_id", userId);
     return null;
   }
@@ -213,4 +216,34 @@ export async function listAdMobApps(
 
   const data = await res.json();
   return (data.apps ?? []) as AdMobApp[];
+}
+
+/** Primeira conta AdMob visível pelo token (cada conta Google aqui tem uma só). */
+export async function firstAdMobAccount(token: string): Promise<string | null> {
+  const res = await fetch(`${ADMOB_API_BASE}/accounts`, { headers: { Authorization: `Bearer ${token}` } });
+  if (!res.ok) throw new Error(`AdMob accounts failed: ${await res.text()}`);
+  const data = (await res.json()) as { account?: { name?: string }[] };
+  return data.account?.[0]?.name ?? null;
+}
+
+/**
+ * Ganho estimado total da conta por dia, sempre em USD (mesmo que a conta
+ * seja em BRL) — o mesmo número de "Total de ganhos estimados" do AdMob.
+ */
+export async function fetchDailyEarningsUsd(token: string, accountId: string, range: { from: string; to: string }) {
+  const res = await fetch(`${ADMOB_API_BASE}/accounts/${accountId.replace(/^accounts\//, "")}/mediationReport:generate`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      reportSpec: {
+        dateRange: { startDate: toAdMobDate(range.from), endDate: toAdMobDate(range.to) },
+        dimensions: ["DATE"],
+        metrics: ["ESTIMATED_EARNINGS"],
+        localizationSettings: { currencyCode: "USD" },
+      },
+    }),
+    signal: AbortSignal.timeout(60000),
+  });
+  if (!res.ok) throw new Error(`AdMob report failed: ${await res.text()}`);
+  return res.json() as Promise<unknown>;
 }

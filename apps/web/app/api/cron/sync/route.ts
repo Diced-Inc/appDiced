@@ -3,6 +3,7 @@ import { syncAdMob, listConnectedAdMobUsers } from "@/lib/sync/admob";
 import { syncPlayStore } from "@/lib/sync/play";
 import { saveRevenueSnapshot } from "@/lib/sync/snapshot";
 import { runNotificationRules } from "@/lib/notifications/rules";
+import { syncCompanyRevenue } from "@/lib/sync/company";
 
 export const maxDuration = 300;
 
@@ -32,6 +33,11 @@ export async function GET(req: NextRequest) {
       // e os warnings são a única visão de falhas parciais (país / ad unit)
       results[`admob_${userId}`] = admob;
       await saveRevenueSnapshot(userId);
+
+      // Trek / TN: total diário de cada conta AdMob conectada (lucro em /api/lucro)
+      results[`companies_${userId}`] = await syncCompanyRevenue(userId, {
+        lookbackDays: mode === "daily" ? 90 : 7,
+      });
 
       if (mode === "daily") {
         const play = await syncPlayStore(userId);

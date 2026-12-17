@@ -7,6 +7,8 @@ const isPublicRoute = createRouteMatcher([
   "/api/cron(.*)",
   "/api/widget(.*)",
   "/api/sync/admob(.*)",
+  // Lido pela automação do PC; o handler exige o CRON_SECRET.
+  "/api/lucro",
 ]);
 
 export default clerkMiddleware(async (auth, req) => {

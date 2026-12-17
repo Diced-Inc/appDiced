@@ -4,6 +4,7 @@ import { Card } from "@diced/ui/card";
 import { Badge } from "@diced/ui/badge";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { getAdMobAuthUrl } from "@/lib/google/admob";
+import { EXTRA_COMPANIES } from "@/lib/companies";
 import { SyncButton } from "@/components/sync-button";
 import { NotificationSettings } from "@/components/notification-settings";
 
@@ -140,6 +141,41 @@ export default async function SettingsPage() {
           </div>
         </Card>
 
+
+        {/* Outras empresas: cada uma com a própria conta Google/AdMob */}
+        <Card>
+          <h2 className="text-base font-semibold font-heading md:text-lg">Outras empresas</h2>
+          <p className="mt-1 text-xs text-zinc-400 md:text-sm">
+            Conecte com a conta Google dona do AdMob de cada empresa. Entra no &quot;Meu lucro&quot; da Visão Geral com a sua participação.
+          </p>
+          <div className="mt-4 space-y-2">
+            {EXTRA_COMPANIES.map((company) => {
+              const conn = connections?.find((c) => c.provider === company.provider);
+              const url = getAdMobAuthUrl(company.key);
+              return (
+                <div key={company.key} className="flex flex-col gap-2 rounded-lg bg-white/[0.03] px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-white">
+                      {company.name} <span className="text-xs text-zinc-500">{Math.round(company.share * 100)}%</span>
+                    </p>
+                    {conn?.error_message && <p className="mt-0.5 text-xs text-red-400">{conn.error_message}</p>}
+                    {conn?.last_sync && (
+                      <p className="mt-0.5 text-xs text-zinc-500">Última sync: {new Date(conn.last_sync).toLocaleString("pt-BR")}</p>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Badge variant={statusVariant(conn?.status)}>{statusLabel(conn?.status)}</Badge>
+                    {url && (
+                      <a href={url} className="rounded-lg bg-violet-500 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-violet-600">
+                        {conn ? "Reconectar" : "Conectar"}
+                      </a>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </Card>
 
         {/* Push Notifications */}
         <Card>
