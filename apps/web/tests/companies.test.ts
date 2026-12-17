@@ -63,3 +63,19 @@ describe("ledgerOwner", () => {
     expect(ledgerOwner(conns, "pub-1")).toBeNull();
   });
 });
+
+describe("mês passado (a receber)", () => {
+  it("soma o mês anterior com a % de cada empresa, inclusive na virada do ano", async () => {
+    const { summarizeProfit, previousMonth } = await import("@/lib/companies");
+    expect(previousMonth("2026-12-17")).toBe("2026-11");
+    expect(previousMonth("2027-01-05")).toBe("2026-12");
+    const r = summarizeProfit([
+      { company: "diced", date: "2026-11-30", revenueUsd: 200 },
+      { company: "trek", date: "2026-11-02", revenueUsd: 100 },
+      { company: "trek", date: "2026-10-31", revenueUsd: 999 },
+      { company: "diced", date: "2026-12-01", revenueUsd: 5 },
+    ], "2026-12-17", "2026-12-16");
+    expect(r.lastMonth).toEqual({ grossUsd: 300, mineUsd: 240 });
+    expect(r.month.mineUsd).toBe(5);
+  });
+});

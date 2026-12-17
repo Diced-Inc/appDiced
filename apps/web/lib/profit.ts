@@ -1,7 +1,7 @@
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { getLedger } from "@/lib/data";
 import { toBrazilDateStr } from "@/lib/date";
-import { COMPANIES, EXTRA_COMPANIES, ledgerOwner, summarizeProfit, type AdMobConnectionRow, type CompanyDay, type CompanyKey, type ProfitSummary } from "@/lib/companies";
+import { COMPANIES, EXTRA_COMPANIES, ledgerOwner, previousMonth, summarizeProfit, type AdMobConnectionRow, type CompanyDay, type CompanyKey, type ProfitSummary } from "@/lib/companies";
 
 const valid = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v > 0 && v < 1000 ? v : null);
 
@@ -52,7 +52,8 @@ export async function getProfit(userId: string): Promise<Profit> {
   const supabase = getSupabaseAdmin();
   const today = toBrazilDateStr();
   const yesterday = shift(today, -1);
-  const from = `${today.slice(0, 7)}-01` < yesterday ? `${today.slice(0, 7)}-01` : yesterday;
+  // Desde o dia 1 do mês passado (cobre "ontem" mesmo no dia 1)
+  const from = `${previousMonth(today)}-01`;
 
   const [admobConns, extra, conns, usdBrl] = await Promise.all([
     supabase.from("api_connections").select("user_id,status,config,updated_at").eq("provider", "admob").not("user_id", "is", null).not("refresh_token", "is", null),

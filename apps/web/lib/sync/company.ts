@@ -19,8 +19,8 @@ export async function syncCompanyRevenue(userId: string, opts: { lookbackDays: n
     .map((c) => [c.provider, c.config?.account_id ?? null]));
   const today = toBrazilDateStr();
   const from = new Date(`${today}T12:00:00`);
-  // Mínimo de 35 dias: o card soma o mês desde o dia 1 e o relatório é um só (barato)
-  from.setDate(from.getDate() - Math.max(opts.lookbackDays, 35));
+  // Mínimo de 62 dias: o card mostra o mês passado inteiro e o relatório é um só (barato)
+  from.setDate(from.getDate() - Math.max(opts.lookbackDays, 62));
   const range = { from: from.toISOString().slice(0, 10), to: today };
 
   for (const company of EXTRA_COMPANIES) {

@@ -59,7 +59,15 @@ export interface ProfitSummary {
   today: ProfitWindow;
   yesterday: ProfitWindow;
   month: ProfitWindow;
-  byCompany: { key: CompanyKey; name: string; share: number; today: ProfitWindow; yesterday: ProfitWindow; month: ProfitWindow }[];
+  /** Mês anterior: é o que o AdMob paga por volta do dia 21 deste mês. */
+  lastMonth: ProfitWindow;
+  byCompany: { key: CompanyKey; name: string; share: number; today: ProfitWindow; yesterday: ProfitWindow; month: ProfitWindow; lastMonth: ProfitWindow }[];
+}
+
+/** "2026-12-17" → "2026-11" */
+export function previousMonth(today: string): string {
+  const [y, m] = today.split("-").map(Number) as [number, number];
+  return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
 }
 
 const empty = (): ProfitWindow => ({ grossUsd: 0, mineUsd: 0 });
@@ -68,23 +76,26 @@ const add = (w: ProfitWindow, gross: number, share: number) => {
   w.mineUsd += gross * share;
 };
 
-/** Soma por janela (hoje, ontem, mês corrente) e por empresa, aplicando a % de cada uma. */
+/** Soma por janela (hoje, ontem, mês corrente, mês passado) e por empresa, aplicando a % de cada uma. */
 export function summarizeProfit(days: CompanyDay[], today: string, yesterday: string): ProfitSummary {
   const month = today.slice(0, 7);
-  const result: ProfitSummary = { today: empty(), yesterday: empty(), month: empty(), byCompany: [] };
+  const lastMonth = previousMonth(today);
+  const WINDOWS = ["today", "yesterday", "month", "lastMonth"] as const;
+  const result: ProfitSummary = { today: empty(), yesterday: empty(), month: empty(), lastMonth: empty(), byCompany: [] };
   for (const c of COMPANIES) {
-    const row = { key: c.key, name: c.name, share: c.share, today: empty(), yesterday: empty(), month: empty() };
+    const row = { key: c.key, name: c.name, share: c.share, today: empty(), yesterday: empty(), month: empty(), lastMonth: empty() };
     for (const d of days) {
       if (d.company !== c.key) continue;
       if (d.date === today) add(row.today, d.revenueUsd, c.share);
       if (d.date === yesterday) add(row.yesterday, d.revenueUsd, c.share);
       if (d.date.slice(0, 7) === month) add(row.month, d.revenueUsd, c.share);
+      if (d.date.slice(0, 7) === lastMonth) add(row.lastMonth, d.revenueUsd, c.share);
     }
-    for (const k of ["today", "yesterday", "month"] as const) add(result[k], row[k].grossUsd, c.share);
+    for (const k of WINDOWS) add(result[k], row[k].grossUsd, c.share);
     result.byCompany.push(row);
   }
   // mineUsd do total = soma das partes (não bruto × uma % só)
-  for (const k of ["today", "yesterday", "month"] as const)
+  for (const k of WINDOWS)
     result[k].mineUsd = result.byCompany.reduce((s, r) => s + r[k].mineUsd, 0);
   return result;
 }
