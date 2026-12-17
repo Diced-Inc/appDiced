@@ -21,7 +21,11 @@ export function getAdMobAuthUrl(company?: string): string | null {
     access_type: "offline",
     prompt: "consent",
   });
-  if (company) params.set("state", company);
+  if (company) {
+    params.set("state", company);
+    // Sem isto o Google reusa a conta já logada (a da Diced) sem perguntar
+    params.set("prompt", "consent select_account");
+  }
 
   return `${AUTH_URL}?${params}`;
 }

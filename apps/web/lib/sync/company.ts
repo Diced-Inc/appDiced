@@ -1,7 +1,7 @@
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { fetchDailyEarningsUsd, firstAdMobAccount, getAdMobAccessToken } from "@/lib/google/admob";
 import { extractRows, formatAdMobDate, microsToUsd } from "@/lib/sync/parse";
-import { EXTRA_COMPANIES } from "@/lib/companies";
+import { COMPANIES, EXTRA_COMPANIES, sameAdMobAccount } from "@/lib/companies";
 import { toBrazilDateStr } from "@/lib/date";
 
 /**
@@ -12,9 +12,15 @@ import { toBrazilDateStr } from "@/lib/date";
 export async function syncCompanyRevenue(userId: string, opts: { lookbackDays: number }) {
   const supabase = getSupabaseAdmin();
   const results: Record<string, string> = {};
+  // Conta AdMob já usada por outra empresa: conectar a Trek com a conta da Diced contaria a Diced duas vezes
+  const { data: allConns } = await supabase.from("api_connections").select("provider, config")
+    .eq("user_id", userId).in("provider", COMPANIES.map((c) => c.provider));
+  const accountOf = new Map(((allConns as { provider: string; config: Record<string, string> | null }[] | null) ?? [])
+    .map((c) => [c.provider, c.config?.account_id ?? null]));
   const today = toBrazilDateStr();
   const from = new Date(`${today}T12:00:00`);
-  from.setDate(from.getDate() - opts.lookbackDays);
+  // Mínimo de 35 dias: o card soma o mês desde o dia 1 e o relatório é um só (barato)
+  from.setDate(from.getDate() - Math.max(opts.lookbackDays, 35));
   const range = { from: from.toISOString().slice(0, 10), to: today };
 
   for (const company of EXTRA_COMPANIES) {
@@ -40,6 +46,10 @@ export async function syncCompanyRevenue(userId: string, opts: { lookbackDays: n
         accountId = (await firstAdMobAccount(token)) ?? undefined;
         if (!accountId) throw new Error("Essa conta Google não tem conta AdMob.");
         await mark({ config: { account_id: accountId } });
+      }
+      const clash = COMPANIES.find((c) => c.provider !== company.provider && sameAdMobAccount(accountOf.get(c.provider), accountId));
+      if (clash) {
+        throw new Error(`Essa conta Google é a do AdMob da ${clash.name}. Reconecte a ${company.name} escolhendo a conta Google da ${company.name}.`);
       }
 
       const rows = extractRows(await fetchDailyEarningsUsd(token, accountId, range)).flatMap((row) => {

@@ -38,3 +38,13 @@ describe("summarizeProfit", () => {
     expect(companyByKey("x")).toBeUndefined();
   });
 });
+
+describe("sameAdMobAccount", () => {
+  it("compara com e sem o prefixo accounts/", async () => {
+    const { sameAdMobAccount } = await import("@/lib/companies");
+    expect(sameAdMobAccount("accounts/pub-9056618302050353", "pub-9056618302050353")).toBe(true);
+    expect(sameAdMobAccount("accounts/pub-1", "accounts/pub-2")).toBe(false);
+    expect(sameAdMobAccount(null, null)).toBe(false);
+    expect(sameAdMobAccount("", "accounts/")).toBe(false);
+  });
+});

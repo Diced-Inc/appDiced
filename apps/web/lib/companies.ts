@@ -16,6 +16,12 @@ export type Company = (typeof COMPANIES)[number];
 /** Empresas cuja receita vem de `company_daily_revenue` (todas menos a Diced). */
 export const EXTRA_COMPANIES = COMPANIES.filter((c) => c.key !== "diced");
 
+/** "accounts/pub-1" e "pub-1" são a mesma conta AdMob. */
+export function sameAdMobAccount(a: string | null | undefined, b: string | null | undefined): boolean {
+  const norm = (s: string | null | undefined) => (s ?? "").replace(/^accounts\//, "").trim();
+  return !!norm(a) && norm(a) === norm(b);
+}
+
 export function companyByKey(key: unknown): Company | undefined {
   return COMPANIES.find((c) => c.key === key);
 }
